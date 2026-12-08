@@ -8,6 +8,54 @@ on:
 jobs:
     test:
         runs-on: ubuntu-latest
+        strategy:
+            # One Node version failing shouldn't hide whether the others pass.
+            fail-fast: false
+            matrix:
+                node: [22, 24, 26]
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3 # v6.0.10
+
+            - name: Setup Node
+              uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+              with:
+                  node-version: ${{ matrix.node }}
+                  cache: pnpm
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Build
+              run: pnpm run build
+
+            # Lint, format and the coverage gate don't vary by Node version, so they run on 24 only.
+            - name: Lint
+              if: matrix.node == 24
+              run: pnpm run lint
+
+            - name: Check formatting
+              if: matrix.node == 24
+              run: pnpm run format:check
+
+            - name: Test with coverage
+              if: matrix.node == 24
+              run: pnpm run test:coverage
+
+            - name: Test
+              if: matrix.node != 24
+              run: pnpm test
+
+    peer-floor:
+        # Builds and unit-tests against the oldest typeorm that peerDependencies allows, so the declared range is tested.
+        runs-on: ubuntu-latest
+        env:
+            # Extra packages to install alongside the floor typeorm. Empty because typeorm 0.3.17 declares sqlite3 ^5 as its
+            # peer but passes with the repo's sqlite3 6. Set to "sqlite3@5" if that stops being true.
+            FLOOR_EXTRA: ""
         steps:
             - name: Checkout repository
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,17 +72,21 @@ jobs:
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
 
+            # Changes package.json and the lockfile on the runner only. Nothing is committed.
+            - name: Install typeorm at the declared peer floor
+              run: |
+                  FLOOR=$(node -p "require('./package.json').peerDependencies.typeorm.replace(/^>=\s*/, '')")
+                  echo "typeorm floor: $FLOOR"
+                  # Any other range shape would install a newer typeorm and stop testing the floor.
+                  echo "$FLOOR" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "peerDependencies.typeorm must be >=X.Y.Z"; exit 1; }
+                  pnpm add -D "typeorm@$FLOOR" $FLOOR_EXTRA
+                  pnpm ls typeorm
+
             - name: Build
               run: pnpm run build
 
-            - name: Lint
-              run: pnpm run lint
-
-            - name: Check formatting
-              run: pnpm run format:check
-
-            - name: Test with coverage
-              run: pnpm run test:coverage
+            - name: Unit tests
+              run: pnpm test
 
     integration:
         # Needs Linux containers, which only the Ubuntu hosted runners support.
