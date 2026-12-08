@@ -20,10 +20,11 @@ class RecordingLogger extends QueryCountingLogger {
 }
 
 // Shelves span warehouses A and B with shelfNo 1..n/2, so at 4 shelves two share a warehouse and two share a shelfNo.
-// A loader keyed on one column of the composite key would mix their children up.
+// A loader keyed on one column of the composite key would mix their children up. Tags scale with n so the tags root
+// grows too, which the "batches" tests need to tell a batched loader from a per-parent one.
 async function seedShelves(ds: DataSource, n: number) {
 	const zones = await ds.getRepository(Zone).save([{ name: "zone1" }, { name: "zone2" }, { name: "zone3" }]);
-	const tags = await ds.getRepository(Tag).save([{ name: "tag1" }, { name: "tag2" }, { name: "tag3" }]);
+	const tags = await ds.getRepository(Tag).save(Array.from({ length: n + 1 }, (_, i) => ({ name: `tag${i + 1}` })));
 	const shelves = ds.getRepository(Shelf);
 	const bins = ds.getRepository(Bin);
 	const crates = ds.getRepository(Crate);
@@ -32,7 +33,13 @@ async function seedShelves(ds: DataSource, n: number) {
 		const shelfNo = Math.floor(i / 2) + 1;
 		const name = `${warehouse}${shelfNo}`;
 		const shelf = await shelves.save(
-			shelves.create({ warehouse, shelfNo, name, zone: zones[i % 3], tags: [tags[i % 3], tags[(i + 1) % 3]] }),
+			shelves.create({
+				warehouse,
+				shelfNo,
+				name,
+				zone: zones[i % 3],
+				tags: [tags[i % tags.length], tags[(i + 1) % tags.length]],
+			}),
 		);
 		await bins.save([bins.create({ name: `${name}-bin1`, shelf }), bins.create({ name: `${name}-bin2`, shelf })]);
 		await crates.save(crates.create({ name: `${name}-crate`, shelf }));
@@ -90,6 +97,7 @@ function byParent(parents: ObjectLiteral[], keyFields: string[], field: string) 
 
 interface Measurement {
 	selects: number;
+	parents: number;
 	rows: number;
 	actual: Record<string, string[]>;
 	expected: Record<string, string[]>;
@@ -119,7 +127,11 @@ before(async () => {
 				const entities = await ds.getRepository<ObjectLiteral>(c.entity).find({ relations: [c.field] });
 				const expected = byParent(entities, c.keyFields, c.field);
 				const rows = Object.values(actual).reduce((sum, names) => sum + names.length, 0);
-				measurements.set(c.name, [...(measurements.get(c.name) ?? []), { selects, rows, actual, expected }]);
+				const parents = result[c.root].length;
+				measurements.set(c.name, [
+					...(measurements.get(c.name) ?? []),
+					{ selects, parents, rows, actual, expected },
+				]);
 			}
 
 			if (n === 4) {
@@ -162,7 +174,11 @@ for (const c of cases) {
 
 	test(`${c.name}: batches`, () => {
 		const [small, large] = measurements.get(c.name)!;
-		assert.ok(large.rows > small.rows, `seed did not grow the result (${small.rows} -> ${large.rows} rows)`);
+		// A per-parent loader's SELECT count only changes when the parent count does, so more related rows prove nothing.
+		assert.ok(
+			large.parents > small.parents,
+			`seed did not grow the parents (${small.parents} -> ${large.parents})`,
+		);
 		assert.strictEqual(large.selects, small.selects, "SELECT count changed with parent rows");
 	});
 }
