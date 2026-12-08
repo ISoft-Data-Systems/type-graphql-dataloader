@@ -8,4 +8,8 @@ onlyBuiltDependencies:
     - sqlite3
 allowBuilds:
     "@apollo/protobufjs": true
+    # Optional native speedups and a version-check postinstall pulled in by testcontainers. Not needed.
+    cpu-features: false
+    protobufjs: false
     sqlite3: true
+    ssh2: false
