@@ -38,7 +38,7 @@
 		"build": "tsc -p tsconfig.build.json",
 		"build:watch": "tsc -w -p tsconfig.json",
 		"clean": "rimraf dist",
-		"test": "node --test dist/tests/typeorm.js",
+		"test": "node --test \"dist/tests/unit/**/*.test.js\"",
 		"lint": "eslint .",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
