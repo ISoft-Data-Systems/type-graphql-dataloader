@@ -39,6 +39,7 @@
 		"build:watch": "tsc -w -p tsconfig.json",
 		"clean": "rimraf dist",
 		"test": "node --test \"dist/tests/unit/**/*.test.js\"",
+		"test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"dist/decorators/**\" --test-coverage-include=\"dist/plugins/**\" --test-coverage-lines=95 --test-coverage-branches=90 \"dist/tests/unit/**/*.test.js\"",
 		"lint": "eslint .",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
