@@ -5,7 +5,7 @@ import express from "express";
 import http from "http";
 import { AddressInfo } from "net";
 import { buildSchema, NonEmptyArray } from "type-graphql";
-import { DataSource, getConnectionManager } from "typeorm";
+import { DataSource } from "typeorm";
 import { promisify } from "util";
 import { ApplicationSoftware } from "./entities/ApplicationSoftware.js";
 import { Cert } from "./entities/Cert.js";
@@ -34,7 +34,7 @@ export async function connect(logging: boolean = false) {
 
 	setGlobalDataSource(
 		new DataSource({
-			type: "sqlite",
+			type: "better-sqlite3",
 			database: ":memory:",
 			entities: ["dist/examples/typeorm/entities/**/*.js"],
 			synchronize: true,
@@ -43,13 +43,6 @@ export async function connect(logging: boolean = false) {
 	);
 
 	await globalDataSource.initialize();
-	// Ensure legacy globals like getRepository() can find the connection
-	try {
-		getConnectionManager().connections.push(globalDataSource as any);
-	} catch (e) {
-		// ignore if this fails for any reason
-	}
-
 	return globalDataSource;
 }
 

@@ -33,7 +33,7 @@ jobs:
                   registry-url: https://registry.npmjs.org
 
             # Install without running dependency lifecycle scripts so a compromised transitive dependency can't read
-            # NODE_AUTH_TOKEN, which is only set on the release step below. Native builds (sqlite3, @apollo/protobufjs)
+            # NODE_AUTH_TOKEN, which is only set on the release step below. Native builds (@apollo/protobufjs)
             # are only needed for tests, which don't run in this job.
             - name: Install dependencies
               run: pnpm install --frozen-lockfile --ignore-scripts

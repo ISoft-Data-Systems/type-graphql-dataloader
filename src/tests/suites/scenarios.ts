@@ -97,7 +97,7 @@ export function registerScenarioSuite(getOptions: () => DataSourceOptions) {
 					const getSelfEntity = async () =>
 						(await dataSource.getRepository(objectTypes[obj.__typename as typename]).findOneOrFail({
 							where: { name: obj.name },
-							relations: [k],
+							relations: { [k]: true },
 						})) as any;
 
 					if (Array.isArray(nextObj)) {

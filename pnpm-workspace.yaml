@@ -5,11 +5,11 @@ overrides:
     negotiator: "1.0.0"
 onlyBuiltDependencies:
     - "@apollo/protobufjs"
-    - sqlite3
 allowBuilds:
     "@apollo/protobufjs": true
+    # Ships N-API prebuilds for every CI and dev platform. A build would only run node-gyp rebuild over them.
+    better-sqlite3: false
     # Optional native speedups and a version-check postinstall pulled in by testcontainers. Not needed.
     cpu-features: false
     protobufjs: false
-    sqlite3: true
     ssh2: false

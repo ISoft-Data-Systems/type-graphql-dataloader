@@ -53,8 +53,9 @@ jobs:
         # Builds and unit-tests against the oldest typeorm that peerDependencies allows, so the declared range is tested.
         runs-on: ubuntu-latest
         env:
-            # Extra packages to install alongside the floor typeorm. Empty because typeorm 0.3.17 declares sqlite3 ^5 as its
-            # peer but passes with the repo's sqlite3 6. Set to "sqlite3@5" if that stops being true.
+            # Extra packages to install alongside the floor typeorm. Empty because typeorm 0.3.17 declares better-sqlite3
+            # ^7.1.2 || ^8.0.0 as its peer but passes with the repo's better-sqlite3 13. Set to "better-sqlite3@8" if that
+            # stops being true.
             FLOOR_EXTRA: ""
         steps:
             - name: Checkout repository
