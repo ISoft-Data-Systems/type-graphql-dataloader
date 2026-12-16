@@ -33,7 +33,7 @@ The latest build is tested with the following packages:
 
 - type-graphql 2
 - @apollo/server 5
-- (optional) typeorm 0.3
+- (optional) typeorm 1 (0.3.17 and later 0.3 releases are also supported)
 
 ## Getting Started
 
@@ -113,7 +113,8 @@ import DataLoader from "dataloader";
 import { groupBy } from "lodash";
 import { Resolver, Query, FieldResolver, Root } from "type-graphql";
 import { Loader } from "@isoftdata/type-graphql-dataloader";
-import { getRepository, In } from "typeorm";
+import { In } from "typeorm";
+import { dataSource } from "./dataSource"; // your initialized DataSource
 import { Photo } from "./Photo";
 import { User } from "./User";
 
@@ -124,7 +125,7 @@ export default class UserResolver {
 
   @FieldResolver()
   @Loader<number, Photo[]>(async (ids, { context }) => {  // batchLoadFn
-    const photos = await getRepository(Photo).find({
+    const photos = await dataSource.getRepository(Photo).find({
       where: { user: { id: In([...ids]) } },
     });
     const photosById = groupBy(photos, "userId");
