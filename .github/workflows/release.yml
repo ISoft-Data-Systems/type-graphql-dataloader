@@ -12,7 +12,8 @@ concurrency:
 permissions:
     contents: write
     pull-requests: write
-    # Lets npm trusted publishing (OIDC) and provenance work when a Trusted Publisher is registered for the package.
+    # npm publishes through the package's Trusted Publisher (OIDC) for this workflow file, registered on npmjs.com.
+    # There is no token fallback: if that registration expires or is removed, publish fails until it is re-created.
     id-token: write
 
 jobs:
@@ -32,9 +33,9 @@ jobs:
                   cache: pnpm
                   registry-url: https://registry.npmjs.org
 
-            # Install without running dependency lifecycle scripts so a compromised transitive dependency can't read
-            # NODE_AUTH_TOKEN, which is only set on the release step below. Native builds (@apollo/protobufjs)
-            # are only needed for tests, which don't run in this job.
+            # Install without running dependency lifecycle scripts: id-token: write lets any step mint an npm
+            # publish credential, so a compromised transitive dependency's install script must not run here. Native
+            # builds (@apollo/protobufjs) are only needed for tests, which don't run in this job.
             - name: Install dependencies
               run: pnpm install --frozen-lockfile --ignore-scripts
 
@@ -49,5 +50,4 @@ jobs:
                   pr-title: Version Packages
                   commit-message: Version Packages
               env:
-                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
                   NPM_CONFIG_PROVENANCE: true
