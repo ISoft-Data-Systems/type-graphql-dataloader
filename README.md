@@ -136,3 +136,11 @@ export default class UserResolver {
   }
 }
 ```
+
+## Running tests
+
+Tests run against the compiled output, so build first with `pnpm run build`.
+
+- `pnpm test` runs the unit tests on in-memory SQLite.
+- `pnpm run test:coverage` runs the same tests and fails if coverage of `dist/decorators` and `dist/plugins` drops below the thresholds in `package.json`.
+- `pnpm run test:integration` runs the same scenarios against MySQL 8.4 in a container started by [testcontainers](https://node.testcontainers.org/). It needs Docker. Without Docker the suites are skipped, unless `REQUIRE_DOCKER=true` is set, which makes them fail instead. Set `MYSQL_IMAGE` (for example `mysql:8.0`) to try another server version.

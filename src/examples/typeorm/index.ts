@@ -24,17 +24,23 @@ export function getGlobalDataSource() {
 	return globalDataSource;
 }
 
+export function setGlobalDataSource(ds: DataSource) {
+	globalDataSource = ds;
+}
+
 export async function connect(logging: boolean = false) {
 	//const files = await readdir("./dist/examples/typeorm/entities");
 	//const entities = files.filter((file) => file.endsWith(".js"));
 
-	globalDataSource = new DataSource({
-		type: "sqlite",
-		database: ":memory:",
-		entities: ["dist/examples/typeorm/entities/**/*.js"],
-		synchronize: true,
-		logging,
-	});
+	setGlobalDataSource(
+		new DataSource({
+			type: "sqlite",
+			database: ":memory:",
+			entities: ["dist/examples/typeorm/entities/**/*.js"],
+			synchronize: true,
+			logging,
+		}),
+	);
 
 	await globalDataSource.initialize();
 	// Ensure legacy globals like getRepository() can find the connection
@@ -47,88 +53,60 @@ export async function connect(logging: boolean = false) {
 	return globalDataSource;
 }
 
-export async function seed() {
-	const companyValues = [{ name: "company1" }, { name: "company2" }, { name: "company3" }];
-
+// Rows must go through repo.create(): typeorm drops lazy relations assigned on a plain object literal, and the Base
+// constructor's Object.assign is undone by class field initializers under target esnext.
+export async function seed(dataSource: DataSource = globalDataSource) {
+	const companyRepo = dataSource.getRepository(Company);
 	const [company1, company2, company3] = await Promise.all(
-		companyValues.map((v) => globalDataSource.getRepository(Company).save(v)),
+		["company1", "company2", "company3"].map((name) => companyRepo.save(companyRepo.create({ name }))),
 	);
 
+	const deskRepo = dataSource.getRepository(Desk);
 	const deskValues = [
 		{ name: "desk1", company: company1 },
 		{ name: "desk2", company: company1 },
 		{ name: "desk3", company: company1 },
 		{ name: "desk4", company: company2 },
 	];
-	const [desk1, desk2, desk3, desk4] = await Promise.all(
-		deskValues.map((v) => globalDataSource.getRepository(Desk).save(v)),
-	);
+	const [desk1, desk2, _desk3, desk4] = await Promise.all(deskValues.map((v) => deskRepo.save(deskRepo.create(v))));
 
+	const chairRepo = dataSource.getRepository(Chair);
 	const chairValues = [
 		{ name: "chair1", company: company1, desk: desk1 },
 		{ name: "chair2", company: company2 },
 	];
-	const [chair1, chair2] = await Promise.all(chairValues.map((v) => globalDataSource.getRepository(Chair).save(v)));
+	await Promise.all(chairValues.map((v) => chairRepo.save(chairRepo.create(v))));
 
-	const certValues = [{ name: "cert1" }, { name: "cert2" }, { name: "cert3" }];
-	const [cert1, cert2, cert3] = await Promise.all(
-		certValues.map((v) => globalDataSource.getRepository(Cert).save(v)),
+	const certRepo = dataSource.getRepository(Cert);
+	const [cert1, cert2] = await Promise.all(
+		["cert1", "cert2", "cert3"].map((name) => certRepo.save(certRepo.create({ name }))),
 	);
 
-	const employeeValues: Partial<Employee>[] = [
-		{
-			name: "employee1",
-			companyId: company1.id,
-			desk: desk1,
-			certs: [cert1, cert2],
-		},
-		{
-			name: "employee2",
-			companyId: company1.id,
-			desk: desk2,
-			certs: [cert1],
-		},
+	const employeeRepo = dataSource.getRepository(Employee);
+	const employeeValues = [
+		{ name: "employee1", companyId: company1.id, desk: desk1, certs: [cert1, cert2] },
+		{ name: "employee2", companyId: company1.id, desk: desk2, certs: [cert1] },
 		{ name: "employee3", companyId: company1.id, certs: [] },
 	];
-	const [employee1, employee2, employee3] = await Promise.all(
-		employeeValues.map(async (v) => {
-			return await globalDataSource.getRepository(Employee).save(v);
-		}),
-	);
+	await Promise.all(employeeValues.map((v) => employeeRepo.save(employeeRepo.create(v))));
 
+	// ApplicationSoftware.id is a non-generated @PrimaryColumn, so it must be set explicitly.
+	const appRepo = dataSource.getRepository(ApplicationSoftware);
 	const appValues = [
-		{ name: "app1", majorVersion: 1, minorVersion: 0, publishedBy: company1 },
-		{ name: "app2", majorVersion: 2, minorVersion: 0, publishedBy: company1 },
-		{ name: "app3", majorVersion: 3, minorVersion: 1, publishedBy: company3 },
+		{ id: 1, name: "app1", majorVersion: 1, minorVersion: 0, publishedBy: company1 },
+		{ id: 2, name: "app2", majorVersion: 2, minorVersion: 0, publishedBy: company1 },
+		{ id: 3, name: "app3", majorVersion: 3, minorVersion: 1, publishedBy: company3 },
 	];
-	const [app1, app2, app3] = await Promise.all(
-		appValues.map((v) => globalDataSource.getRepository(ApplicationSoftware).save(v)),
-	);
+	const [app1, app2, app3] = await Promise.all(appValues.map((v) => appRepo.save(appRepo.create(v))));
 
+	const pcRepo = dataSource.getRepository(PersonalComputer);
 	const pcValues = [
-		{
-			name: "pc1",
-			propertyOf: company1,
-			placedAt: desk1,
-			installedApps: [app1],
-		},
-		{
-			name: "pc2",
-			propertyOf: company1,
-			placedAt: desk2,
-			installedApps: [],
-		},
+		{ name: "pc1", propertyOf: company1, placedAt: desk1, installedApps: [app1] },
+		{ name: "pc2", propertyOf: company1, placedAt: desk2, installedApps: [] },
 		{ name: "pc3", propertyOf: company1, installedApps: [app1, app2] },
-		{
-			name: "pc4",
-			propertyOf: company2,
-			placedAt: desk4,
-			installedApps: [app2, app3],
-		},
+		{ name: "pc4", propertyOf: company2, placedAt: desk4, installedApps: [app2, app3] },
 	];
-	const [pc1, pc2, pc3, pc4] = await Promise.all(
-		pcValues.map((v) => globalDataSource.getRepository(PersonalComputer).save(v)),
-	);
+	await Promise.all(pcValues.map((v) => pcRepo.save(pcRepo.create(v))));
 }
 
 interface ListenResult {
