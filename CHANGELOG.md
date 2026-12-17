@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.4
+
+### Patch Changes
+
+- bbf7ca0: Bump the `reflect-metadata` dependency to `^0.2.2`, the version TypeORM 0.3.31 and 1.x already install.
+- 9a2b832: Raise the `lodash-es` dependency range to `^4.18.1`.
+
 ## [0.6.3] - 2026-08-20
 
 ### Fixed
