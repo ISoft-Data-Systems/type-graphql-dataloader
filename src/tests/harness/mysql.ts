@@ -18,7 +18,6 @@ export async function dockerSkipReason(): Promise<string | false> {
 export function mysqlOptions(c: StartedMySqlContainer): DataSourceOptions {
 	return {
 		type: "mysql",
-		connectorPackage: "mysql2",
 		host: c.getHost(),
 		port: c.getPort(),
 		username: c.getUsername(),

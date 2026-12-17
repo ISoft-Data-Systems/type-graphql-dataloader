@@ -11,7 +11,7 @@ import {
 
 // The only place that names a driver, so a driver swap touches one function.
 export function sqliteOptions(): DataSourceOptions {
-	return { type: "sqlite", database: ":memory:" };
+	return { type: "better-sqlite3", database: ":memory:" };
 }
 
 // Classes, not a dist glob, so the harness does not depend on cwd or typeorm's glob loading.

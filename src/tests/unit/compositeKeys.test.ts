@@ -124,7 +124,9 @@ before(async () => {
 					request<Record<string, ObjectLiteral[]>>(server!.endpoint, query),
 				);
 				const actual = byParent(result[c.root], c.keyFields, c.field);
-				const entities = await ds.getRepository<ObjectLiteral>(c.entity).find({ relations: [c.field] });
+				const entities = await ds
+					.getRepository<ObjectLiteral>(c.entity)
+					.find({ relations: { [c.field]: true } });
 				const expected = byParent(entities, c.keyFields, c.field);
 				const rows = Object.values(actual).reduce((sum, names) => sum + names.length, 0);
 				const parents = result[c.root].length;
