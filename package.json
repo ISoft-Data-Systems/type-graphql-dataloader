@@ -1,7 +1,7 @@
 {
 	"name": "@isoftdata/type-graphql-dataloader",
 	"description": "A utility to use DataLoader with TypeGraphQL without fuss",
-	"version": "0.6.3",
+	"version": "0.6.4",
 	"author": {
 		"name": "Dillon Sadofsky",
 		"url": "https://github.com/ISoft-Data-Systems"
